@@ -1,0 +1,154 @@
+// =====================
+// 取得
+// =====================
+const game = document.getElementById("game");
+const car = document.getElementById("car");
+
+// =====================
+// 強制スタイル（CSS不要）
+// =====================
+game.style.position = "relative";
+game.style.width = "400px";
+game.style.height = "600px";
+game.style.overflow = "hidden";
+game.style.background = "#555";
+
+car.style.position = "absolute";
+car.style.width = "50px";
+car.style.height = "80px";
+car.style.background = "red";
+car.style.bottom = "20px";
+car.style.left = "175px";
+
+// =====================
+// 定数
+// =====================
+const GAME_WIDTH = 400;
+const GAME_HEIGHT = 600;
+
+let carX = 175;
+let speed = 5;
+let boost = false;
+
+// =====================
+// マウス操作
+// =====================
+game.addEventListener("mousemove", (e) => {
+  const rect = game.getBoundingClientRect();
+  carX = e.clientX - rect.left - 25;
+  carX = Math.max(0, Math.min(GAME_WIDTH - 50, carX));
+  car.style.left = carX + "px";
+});
+
+// =====================
+// ブースト
+// =====================
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") boost = true;
+});
+document.addEventListener("keyup", e => {
+  if (e.code === "Space") boost = false;
+});
+
+// =====================
+// 道路ライン（JSで可視化）
+// =====================
+const lines = [];
+for (let i = 0; i < 6; i++) {
+  const line = document.createElement("div");
+  line.style.position = "absolute";
+  line.style.width = "10px";
+  line.style.height = "80px";
+  line.style.background = "white";
+  line.style.left = "195px";
+  line.style.top = i * 100 + "px";
+  game.appendChild(line);
+  lines.push(line);
+}
+
+function moveLines() {
+  const s = boost ? speed * 2 : speed;
+  lines.forEach(line => {
+    let y = line.offsetTop + s;
+    if (y > GAME_HEIGHT) y = -100;
+    line.style.top = y + "px";
+  });
+}
+
+// =====================
+// 🔥 障害物（CSS完全不要）
+// =====================
+const enemies = [];
+
+function spawnEnemy() {
+  const enemy = document.createElement("div");
+
+  // ★ 見えない問題を完全潰す直指定
+  enemy.style.position = "absolute";
+  enemy.style.width = "50px";
+  enemy.style.height = "80px";
+  enemy.style.background = "blue";
+  enemy.style.borderRadius = "8px";
+
+  enemy.style.left =
+    Math.floor(Math.random() * (GAME_WIDTH - 50)) + "px";
+  enemy.style.top = "-100px";
+
+  game.appendChild(enemy);
+  enemies.push(enemy);
+}
+
+// ★ 絶対に出る
+setInterval(() => {
+  spawnEnemy();
+  console.log("ENEMY SPAWN"); // ← 出てるか確認用
+}, 800);
+
+function moveEnemies() {
+  const s = boost ? speed * 2 : speed;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const enemy = enemies[i];
+    let y = enemy.offsetTop + s;
+    if (y > GAME_HEIGHT) {
+      enemy.remove();
+      enemies.splice(i, 1);
+    } else {
+      enemy.style.top = y + "px";
+    }
+  }
+}
+
+// =====================
+// 当たり判定
+// =====================
+function hit(a, b) {
+  const r1 = a.getBoundingClientRect();
+  const r2 = b.getBoundingClientRect();
+  return !(
+    r1.right < r2.left ||
+    r1.left > r2.right ||
+    r1.bottom < r2.top ||
+    r1.top > r2.bottom
+  );
+}
+
+function checkHit() {
+  enemies.forEach(enemy => {
+    if (hit(car, enemy)) {
+      alert("GAME OVER");
+      location.reload();
+    }
+  });
+}
+
+// =====================
+// ループ
+// =====================
+function loop() {
+  moveLines();
+  moveEnemies();
+  checkHit();
+  requestAnimationFrame(loop);
+}
+
+loop();
